@@ -1,0 +1,42 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PowerShell syntax check
+        shell: pwsh
+        run: |
+          $errs = $null
+          $tokens = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path 'PhotoshopNoHands.ps1'), [ref]$tokens, [ref]$errs) | Out-Null
+          if ($errs.Count -gt 0) {
+            $errs | ForEach-Object { Write-Error ("line {0}: {1}" -f $_.Extent.StartLineNumber, $_.Message) }
+            exit 1
+          }
+          Write-Host 'PowerShell syntax OK'
+
+      - name: Verify PhotoshopNoHands.cmd is up to date
+        shell: pwsh
+        run: |
+          $raw = Get-Content -Raw -LiteralPath 'PhotoshopNoHands.cmd'
+          $i = $raw.LastIndexOf('###PSBEGIN###')
+          if ($i -lt 0) { Write-Error 'marker ###PSBEGIN### not found in PhotoshopNoHands.cmd'; exit 1 }
+          $embedded = $raw.Substring($i + 14).TrimStart("`r", "`n")
+          $source = (Get-Content -Raw -LiteralPath 'PhotoshopNoHands.ps1').TrimStart("`r", "`n")
+          if ($embedded.TrimEnd() -ne $source.TrimEnd()) {
+            Write-Error 'PhotoshopNoHands.cmd is out of date: run tools/build-cmd.ps1'
+            exit 1
+          }
+          Write-Host 'embedded script matches PhotoshopNoHands.ps1'

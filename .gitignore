@@ -1,0 +1,24 @@
+# working / cache files
+*.log
+*.part
+*.bak
+ps_nohands.log
+genp-auto-config.ini
+installer.zip
+products/
+packages/
+resources/
+Set-up.exe
+*.psd
+*.png
+*.exe
+!PhotoshopNoHands.cmd
+
+# local test artifacts
+_*/
+variants/
+p27/
+ovd*/
+ps_download*/
+ps_core/
+ps28_orig.exe
